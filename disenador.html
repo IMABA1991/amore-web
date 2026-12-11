@@ -221,6 +221,11 @@ html{scrollbar-width:auto;scrollbar-color:#1B6B35 #E3F1E5}
 <button type="button" class="btn btn-light" id="bajar">Descargar diseño</button>
 </div>
 <p class="nota">Al pedir por WhatsApp se arma el mensaje con tu diseño. Descargá la imagen y mandala en el mismo chat.</p>
+<div class="bonif" style="margin-top: 14px; display: flex; flex-direction: column; gap: 4px">
+<b>¿Lo querés mostrar en el grupo del curso?</b>
+<span>Mandá el diseño y el precio al grupo de WhatsApp de las familias, para que lo vean y opinen.</span>
+<button type="button" class="btn" id="compartir" style="margin-top: 10px; align-self: flex-start">Compartir con el grupo</button>
+</div>
 </section>
 </div>
 </div>
@@ -876,6 +881,7 @@ document.addEventListener('click', ev => {
   }
   else if (b.id === 'menos' || b.id === 'mas') { S.cant = Math.max(1, Math.min(500, S.cant + (b.id === 'mas' ? 1 : -1))); $('#cant').value = S.cant; cotizar(); }
   else if (b.id === 'bajar') descargar();
+  else if (b.id === 'compartir') compartirGrupo();
 });
 document.addEventListener('input', ev => {
   const t = ev.target, e = S.els[S.sel];
@@ -1024,8 +1030,14 @@ function logoSinFondo() {
   } catch (err) { logoCache = ''; }
   return logoCache;
 }
-async function descargar() {
-  const btn = $('#bajar'); btn.textContent = 'Armando imagen…'; btn.disabled = true;
+async function descargar() { return armarYEnviar('bajar'); }
+async function compartirGrupo() { return armarYEnviar('compartir'); }
+function textoGrupo(r) {
+  const M = MODELOS[S.modelo], B = PRECIOS.bonificados;
+  return `¡Miren el diseño que armé para la campera del curso!\n${prendaTxt()} ${M.nombre} · ${r.L.nombre} (${r.L.tecnica}) · ${NIVELES[S.nivel].nombre}\n${plata(r.unidad)} por combo o ${PRECIOS.cuotas} cuotas sin interés de ${plata(Math.ceil(r.unidad / PRECIOS.cuotas))}\nCon ${B.minimoCombos} combos o más, confirmando hasta el ${B.hasta}, el curso suma de regalo bandera, un combo para sortear y una remera de gimnasia por chico.\nLo pueden ver y cambiar acá: https://amoresublimacion.com.ar/disenador.html`;
+}
+async function armarYEnviar(modo) {
+  const btn = $('#' + modo), txtBtn = btn.textContent; btn.textContent = 'Armando imagen…'; btn.disabled = true;
   try {
     const css = await fuentesEmbebidas(), col = colActual(), M = MODELOS[S.modelo], r = calcular();
     const anio = new Date().getFullYear(), logo = logoSinFondo();
@@ -1064,6 +1076,17 @@ ${logo ? `<rect x="18" y="542" width="160" height="66" rx="12" fill="#FFFFFF"/><
     cv.getContext('2d').drawImage(img, 0, 0, 1680, 1240); URL.revokeObjectURL(url);
     const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
     const nombre = `diseno-${S.modelo}-amore.png`, archivo = new File([blob], nombre, { type: 'image/png' });
+    if (modo === 'compartir') {
+      const texto = textoGrupo(r);
+      if (navigator.canShare && navigator.canShare({ files: [archivo] }) && matchMedia('(pointer:coarse)').matches) {
+        try { await navigator.share({ files: [archivo], text: texto, title: 'Diseño de la campera del curso' }); return; } catch (err) { if (err.name === 'AbortError') return; }
+      }
+      // Computadora o celular sin compartir imágenes: abre WhatsApp con el texto y baja la imagen para adjuntarla
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      window.open(`https://wa.me/?text=${encodeURIComponent(texto + '\n(Te mando la imagen del diseño)')}`, '_blank', 'noopener');
+      return;
+    }
     const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; // vista previa dentro de claude.ai
     if (dl) { try { await dl.save({ filename: nombre, data: archivo }); } catch (err) {} return; }
     if (navigator.canShare && navigator.canShare({ files: [archivo] }) && matchMedia('(pointer:coarse)').matches) {
@@ -1072,7 +1095,7 @@ ${logo ? `<rect x="18" y="542" width="160" height="66" rx="12" fill="#FFFFFF"/><
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   } catch (err) { alert('No se pudo armar la imagen. Probá sacar una captura de pantalla.'); }
-  finally { btn.textContent = 'Descargar diseño'; btn.disabled = false; }
+  finally { btn.textContent = txtBtn; btn.disabled = false; }
 }
 
 // Celular: botón para volver a ver la campera cuando quedó arriba, fuera de la pantalla
