@@ -210,6 +210,7 @@ html{scrollbar-width:auto;scrollbar-color:#1B6B35 #E3F1E5}
 <div class="precio" aria-live="polite">
 <span class="chico" id="p-linea"></span>
 <span class="grande" id="p-unidad"></span>
+<span class="chico" id="p-cuotas" style="font-weight: 800; opacity: 1"></span>
 <span class="chico" id="p-total"></span>
 </div>
 <ul class="detalle" id="p-detalle"></ul>
@@ -289,6 +290,7 @@ const PRECIOS = {
     porCurso: ['Bandera del curso de 3 m x 1,50 m', 'Un combo para sortear'],
     porCombo: 'Remera de gimnasia con colegio, curso, "PROMO 2027" y nombre'
   },
+  cuotas: 3,  // cuotas sin interés que se muestran debajo del precio
   promo: 'PROMO 2027',
   redondeo: 500,
   whatsapp: '5491155631332'
@@ -726,6 +728,7 @@ function cotizar() {
   const r = calcular();
   $('#p-linea').textContent = `${r.L.nombre} · ${r.L.tecnica} · ${NIVELES[S.nivel].nombre} · por combo`;
   $('#p-unidad').textContent = plata(r.unidad);
+  $('#p-cuotas').textContent = `o ${PRECIOS.cuotas} cuotas sin interés de ${plata(Math.ceil(r.unidad / PRECIOS.cuotas))} · el precio se congela con el primer pago`;
   $('#p-total').textContent = `Total para ${S.cant} combos: ${plata(r.total)}`;
   let d = r.det.map(x => `<li><span>${esc(x[0])}</span><span>${plata(x[1])}</span></li>`).join('');
   if (S.linea === 'premium') d += `<li><span>Bordados incluidos (se repiten en la ${S.combo})</span><span>${Math.min(S.els.length, PRECIOS.bordado.incluidos)} de ${PRECIOS.bordado.incluidos}</span></li>`;
@@ -757,7 +760,7 @@ Línea: ${r.L.nombre} (${r.L.tela}, ${r.L.tecnica})
 Nivel: ${NIVELES[S.nivel].nombre}
 Colores: ${M.zonas.map(z => `${z[1]}: ${nombreColor(col[z[0]])}`).join(' · ')}
 ${els ? 'Diseños:\n' + els + '\n' : ''}${r.extras ? `${S.linea === 'premium' ? 'BORDADOS' : 'ESTAMPAS'} EXTRA: ${r.extras}, COTIZAR APARTE\n` : ''}Cantidad: ${S.cant} combos
-Precio: ${plata(r.unidad)} por combo, total ${plata(r.total)}${r.bonif.aplica ? `\nSin cargo: ${PRECIOS.bonificados.porCurso.join(', ').toLowerCase()} y una remera de gimnasia por combo` : ''}
+Precio: ${plata(r.unidad)} por combo (${PRECIOS.cuotas} cuotas sin interés de ${plata(Math.ceil(r.unidad / PRECIOS.cuotas))}), total ${plata(r.total)}${r.bonif.aplica ? `\nSin cargo: ${PRECIOS.bonificados.porCurso.join(', ').toLowerCase()} y una remera de gimnasia por combo` : ''}
 Te mando la imagen del diseño.`;
 }
 
